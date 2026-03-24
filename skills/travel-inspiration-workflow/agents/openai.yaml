@@ -1,0 +1,4 @@
+interface:
+  display_name: "旅行灵感生成工作流"
+  short_description: "根据旅行偏好生成结构化灵感推荐，输出 Markdown + JSON 双格式交付物，可选 HTML 版本。"
+  default_prompt: "使用 $travel-inspiration-workflow 根据我的旅行偏好生成灵感推荐，最后同时输出 Markdown 和 JSON。"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "旅行需求到行程交付工作流"
+  short_description: "多轮澄清旅行需求并生成可执行行程与双格式交付。"
+  default_prompt: "使用 $travel-itinerary-workflow 按“需求提出->方案->多轮澄清->行程落地”的流程规划我的旅行；如我需要再生成 vlog 分镜，最后同时输出 Markdown 和 JSON。"
