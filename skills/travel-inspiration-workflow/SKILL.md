@@ -34,7 +34,7 @@ description: >
 | themes | string[] | 是 | 兴趣主题列表，如 ["历史文化", "自然风光", "摄影", "美食"] |
 | season | string | 是 | 出行季节：春季/夏季/秋季/冬季 |
 | duration | string | 是 | 旅行时长，如"4-7天"、"周末"、"2周" |
-| customRequirements | string | 否 | 自定义需求自由文本，如"带父母出行，节奏要慢" |
+| custom_requirements | string | 否 | 自定义需求自由文本，如"带父母出行，节奏要慢" |
 
 **验证规则**：
 
@@ -50,7 +50,7 @@ description: >
 
 **偏好检测顺序（按优先级）**：
 
-1. 检测用户是否已在对话中明确说明格式偏好（如"需要 HTML 版本"），recorded_via=explicit。
+1. 检测用户是否已在对话中明确说明格式偏好（如"需要 HTML 版本"），detected_via=explicit。
 2. 若无法推断，在偏好收集过程中自然地询问一次：
    "需要 HTML 版本的灵感推荐文件吗？（是，额外输出 HTML / 否，仅 Markdown + JSON）"
    记录为 detected_via=confirmed_by_user。
@@ -97,14 +97,14 @@ description: >
 
 3. 偏好匹配：
    - 每条灵感必须与用户偏好中至少一个 theme 相关。
-   - `customRequirements` 中的约束（如"节奏慢"、"带老人"）必须在灵感描述中有体现。
+   - `custom_requirements` 中的约束（如"节奏慢"、"带老人"）必须在灵感描述中有体现。
 
 4. 行程规划前置信息（`planning_hints`）：
    - 每条灵感必须附带 `planning_hints`，帮助用户评估可行性，也为后续行程规划提供输入。
    - `suggested_days`：基于目的地规模和体验深度给出天数范围（如"3-5天"）。
    - `suggested_transport`：使用标准枚举值 `self-drive|train|flight|mixed`，基于目的地交通条件推荐。
    - `best_travel_window`：基于气候、旺季、节庆等因素给出最佳出行月份范围。
-   - `suggested_origins`：列出距离目的地最便捷的 1-3 个出发城市（可选，国内目的地尽量提供）。
+   - `suggested_origins`：列出距离目的地最便捷的 1-3 个出发城市；国内目的地必须提供，海外或无法可靠判断时可填空数组并在 `assumptions` 中说明。
 
 **评分规则**：
 
@@ -133,7 +133,7 @@ description: >
 
 1. 交付灵感后，简短提示用户可以选择一条灵感开始详细行程规划（一句话即可，不要长篇推销）。
 2. 若用户选择了某条灵感：
-   - 从选中灵感中提取 `destination`（灵感标题中的具体目的地）、`planning_hints` 中的各字段、以及用户偏好中的 `season` 和 `custom_requirements`。
+   - 从选中灵感中提取 `selected_title`、`destination`（灵感标题中的具体目的地）、`planning_hints` 中的各字段、主题标签，以及用户偏好中的 `season` 和 `custom_requirements`。
    - 组装 `handoff_payload` 并写入 JSON 交付物。
    - 在 Markdown 交付物中输出"D. 下一步"章节（见 `references/output-contract.md`）。
    - 提示用户可使用 `$travel-itinerary-workflow` 启动行程规划，已有信息将自动带入。

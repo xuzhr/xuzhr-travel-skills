@@ -31,8 +31,8 @@
   - 建议出发城市：{planning_hints.suggested_origins}
 - 推荐评分：
   - 总分：{score.total}/100
-  - 偏好匹配度：{score.preferenceMatch}/100
-  - 内容质量：{score.contentQuality}/100
+  - 偏好匹配度：{score.preference_match}/100
+  - 内容质量：{score.content_quality}/100
   - 独特性：{score.uniqueness}/100
 
 ### 灵感 2: {title}
@@ -52,6 +52,8 @@
 - 目的地：{destination}
 - 建议天数：{suggested_days}
 - 建议交通：{suggested_transport}
+- 最佳出行时段：{best_travel_window}
+- 建议出发城市：{suggested_origins}
 - 主题标签：{themes}
 - 💡 可直接使用 `$travel-itinerary-workflow` 开始行程规划，以上信息将自动带入。
 ```
@@ -82,7 +84,7 @@
         "suggested_days": "string, required - 建议天数范围，如 '3-5天'",
         "suggested_transport": "string, required - 建议交通方式，枚举：self-drive|train|flight|mixed",
         "best_travel_window": "string, required - 最佳出行时段，如 '3月-5月' 或 '10月中下旬'",
-        "suggested_origins": ["string[], optional - 建议出发城市列表，如 ['昆明', '大理']"]
+        "suggested_origins": ["string[], required - 建议出发城市列表，如 ['昆明', '大理']；无法可靠判断时为空数组并写入 assumptions"]
       },
       "score": {
         "total": "number, required - 总分 0-100",
@@ -94,9 +96,12 @@
   ],
   "handoff_payload": {
     "selected_inspiration_index": "number, optional - 用户选中的灵感序号（从 0 开始）",
+    "selected_title": "string, optional - 用户选中的灵感标题，与 inspirations[].title 完全一致",
     "destination": "string, optional - 从选中灵感提取的具体目的地",
     "suggested_days": "string, optional - 选中灵感的建议天数",
     "suggested_transport": "string, optional - 选中灵感的建议交通方式",
+    "best_travel_window": "string, optional - 选中灵感的最佳出行时段",
+    "suggested_origins": ["string[], optional - 选中灵感的建议出发城市"],
     "themes": ["string[], optional - 选中灵感的主题标签"],
     "season": "string, optional - 用户偏好中的出行季节",
     "custom_requirements": "string, optional - 用户偏好中的自定义需求"
@@ -123,10 +128,11 @@
 
 - `inspirations` 数组至少包含 3 条灵感
 - `score.total` = `score.preference_match * 0.5 + score.content_quality * 0.3 + score.uniqueness * 0.2`（四舍五入取整）
-- 同批次中任意两条灵感的 `score.uniqueness` 差值应 > 20
+- 同批次中任意两条灵感必须在目的地、体验类型或旅行风格上有可辨识差异；`score.uniqueness` 用于表达独特性强弱，不强制分差
 - `highlights` 数组至少包含 3 个亮点
 - `detailed_description` 长度 150-200 字
 - `planning_hints.suggested_transport` 枚举值与 itinerary 的 `transport_mode` 一致：`self-drive|train|flight|mixed`
+- `planning_hints.suggested_origins` 为必填数组；国内目的地提供 1-3 个城市，海外或无法可靠判断时填 `[]` 并写入 `assumptions`
 - `handoff_payload` 仅在用户选择某条灵感并希望转入行程规划时填充，否则整个对象为 `null`
 - `delivery_preferences.output_formats`：交付格式列表，枚举值：markdown/json/html，默认 `["markdown","json"]`
 - `delivery_preferences.detected_via`：偏好来源（explicit=用户明确声明；inferred=自动推断；confirmed_by_user=一次确认问答；default=系统默认）
@@ -164,12 +170,12 @@
 - [ ] 评分 `total` 等于加权公式计算结果（四舍五入取整）
 - [ ] 每条灵感的 `planning_hints` 四个字段均已填充
 - [ ] `planning_hints.suggested_transport` 使用规范枚举值（self-drive|train|flight|mixed）
-- [ ] 若用户选择了灵感转行程规划，`handoff_payload` 字段与选中灵感数据一致
+- [ ] 若用户选择了灵感转行程规划，`handoff_payload` 字段与选中灵感数据一致，且包含 `selected_title`、`best_travel_window`、`suggested_origins`
 - [ ] `delivery_metadata.filenames` 中所有文件名仅扩展名不同，地区、主题、日期部分完全一致
 - [ ] `delivery_metadata.formats_included` 与 `delivery_preferences.output_formats` 一致
 - [ ] HTML 相关（仅当 output_formats 包含 html 时）：
   - [ ] HTML 中的灵感标题、描述、评分与 Markdown 和 JSON 完全一致
-  - [ ] HTML 包含所有必需章节（section-a 至 section-c/section-d）
+  - [ ] HTML 包含所有必需章节（section-a、section-b、section-c；section-d 仅在 `handoff_payload` 非 null 时包含）
   - [ ] HTML 已包含页面导航链接和中文字体栈声明
   - [ ] `delivery_metadata.filenames.html` 与 `delivery_metadata.html_export.filename` 值一致
 

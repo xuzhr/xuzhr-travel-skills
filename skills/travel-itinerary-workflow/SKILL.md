@@ -46,7 +46,7 @@ description: 面向旅行提示词工程的端到端工作流：从用户提出�
 
 **偏好检测顺序（按优先级）**：
 
-1. 检测用户是否已在对话中明确说明图片/格式偏好（显式声明，优先级最高，recorded_via=explicit）。
+1. 检测用户是否已在对话中明确说明图片/格式偏好（显式声明，优先级最高，detected_via=explicit）。
 2. 检测隐式信号：提及"vlog"、"拍摄"、"短视频"、"参考图"→ 推断启用图片搜索（detected_via=inferred）。
 3. 若无法推断，询问一次（且仅询问一次）：
    "确认交付格式偏好：
@@ -69,11 +69,14 @@ description: 面向旅行提示词工程的端到端工作流：从用户提出�
 
 | handoff_payload 字段 | 预填充到 | 说明 |
 | --- | --- | --- |
+| `selected_title` | `source_inspiration.title` | 与灵感工作流中选中灵感标题一致 |
 | `destination` | `travel_brief.destination` | 直接使用 |
 | `suggested_days` | `travel_brief.day_count` | 取范围中间值作为 assumption |
 | `suggested_transport` | `travel_brief.transport_mode` | 枚举值已对齐，直接使用 |
-| `themes` | `travel_brief.preferences.focus` | 按主题映射表转换（见下） |
-| `season` | 用于推算 `date_start` | 结合当前年份推算大致日期范围 |
+| `best_travel_window` | 用于推算 `date_start` / `date_end` | 优先级高于 `season`，按窗口生成 assumption |
+| `suggested_origins` | 用于辅助补齐 `travel_brief.origin` | 若用户未提供出发地，可作为候选项提示用户确认 |
+| `themes` | `source_inspiration.original_themes` 与 `travel_brief.preferences.focus` | 原始主题保留到 `source_inspiration.original_themes`，同时按主题映射表转换为 focus |
+| `season` | 用于推算 `date_start` | 当缺少 `best_travel_window` 时，结合当前年份推算大致日期范围 |
 | `custom_requirements` | `travel_brief.constraints` 或 `preferences` | 按语义解析分配 |
 
 **主题映射表**（中文 → 英文枚举）：
@@ -242,7 +245,7 @@ description: 面向旅行提示词工程的端到端工作流：从用户提出�
 - `id="section-d"`：vlog 分镜（仅在 `vlog.included=true` 时包含）
 - `id="section-e"`：假设项（Assumptions）
 
-**页面导航**：HTML 顶部 MUST 包含各章节的快速跳转链接（`#section-a` 至 `#section-e`）。
+**页面导航**：HTML 顶部 MUST 包含实际渲染章节的快速跳转链接；`#section-a`、`#section-b`、`#section-c`、`#section-e` 必须存在，`#section-d` 仅在 `vlog.included=true` 时出现。
 
 ### 视觉设计规范
 
@@ -473,6 +476,7 @@ h2 {
 **图片处理**：
 
 - 默认：使用 URL 外链 `<img src="{URL}" alt="{描述}">`，图片样式已在 CSS 中定义（圆角、阴影、自适应宽度）。
+- 当 `html_base64_images=false` 且 HTML 中包含外链图片时，`delivery_metadata.html_export.is_self_contained` MUST 为 `false`；仅在无外部依赖或图片已 Base64 嵌入时才可为 `true`。
 - 图片加载失败时使用 `.image-fallback` 样式显示提示文案。
 - 每个停靠点最多嵌入 2 张图片，超出部分以链接形式附加。
 
@@ -514,7 +518,7 @@ h2 {
 HTML 相关核验（仅在 output_formats 包含 "html" 时）：
 
 - HTML 中每个章节的内容与 Markdown 事实一致（日期、停靠点、时间安排、约束条件）。
-- HTML 包含所有必需章节（section-a 至 section-e，vlog 章节视 included 值决定）。
+- HTML 包含所有必需章节（section-a、section-b、section-c、section-e，section-d 视 `vlog.included` 值决定），且导航链接不得指向未渲染章节。
 - HTML 已包含页面导航链接和中文字体栈声明。
 
 ## 响应风格

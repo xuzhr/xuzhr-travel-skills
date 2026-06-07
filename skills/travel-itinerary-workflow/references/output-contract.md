@@ -258,7 +258,7 @@
 - `delivery_metadata.location_images_count`：成功获取图片的停靠点数量（status=success 的条目数）。
 - `delivery_metadata.location_images_failed`：图片搜索失败的停靠点数量（status=failed 的条目数）。
 - `delivery_metadata.html_export.filename`：建议的 HTML 文件名，格式为"目的地+天数+日期.html"（如"黄山3日行_20260218.html"）。
-- `delivery_metadata.html_export.is_self_contained`：HTML 是否可离线完整阅读（无外部图片依赖时为 true）。
+- `delivery_metadata.html_export.is_self_contained`：HTML 是否可离线完整阅读；无外部依赖时为 `true`，若包含外链图片且 `html_base64_images=false` 则必须为 `false`。
 
 ## 3）一致性规则
 
@@ -277,3 +277,7 @@
 - `delivery_metadata.filenames.html`（如存在）MUST 与 `delivery_metadata.html_export.filename` 值一致。
 - `source_inspiration.enabled=false` 时，`title`、`original_themes`、`mapped_focus`、`handoff_payload_snapshot` 均为 `null`。
 - `source_inspiration.enabled=true` 时，`mapped_focus` 中的值必须与 `travel_brief.preferences.focus` 一致。
+- `source_inspiration.enabled=true` 时，`title` 必须来自 `handoff_payload.selected_title`，`original_themes` 必须来自 `handoff_payload.themes`，`handoff_payload_snapshot` 必须保留完整传入对象。
+- 当 `handoff_payload.best_travel_window` 存在时，日期假设优先依据该字段；仅缺失时再使用 `season` 推算。
+- 当用户未提供 `origin` 且 `handoff_payload.suggested_origins` 非空时，只能作为候选出发地提示用户确认，不得静默锁定。
+- 若 HTML 包含外链图片，`delivery_metadata.html_export.is_self_contained` 必须为 `false`；若 `is_self_contained=true`，则 HTML 不得依赖外部 CSS、JS 或未嵌入图片。
